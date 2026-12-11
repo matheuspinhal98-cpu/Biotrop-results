@@ -132,20 +132,26 @@ function keptFor(c){const all=D.filter(d=>d.c===c&&whereOK(d));const ps=[...new 
 function statsX(rows){const n=rows.length;if(!n)return null;const inc=rows.reduce((a,d)=>a+d.g*PR[d.c],0)/n,c=rows.reduce((a,d)=>a+d.cost,0)/n;return{n,won:rows.filter(d=>d.g>0).length,inc,c,roi:inc/c,g:inc}}
 function card(d,showP){const p=PR[d.c],u=UC(d.c),r=d.g*p/d.cost;return `<article class="site${d.g<=0?' loss':''}${TERR.includes(d.s)?' terr':''}"><div class="w">${esc(d.t)}, ${esc(d.s)} <span>${d.k?esc(d.k)+' Co.':''}</span></div><div class="m">${esc(SRC[d.src]||d.src)} · ${d.y}${d.v?' · '+esc(d.v):''}</div>${showP?`<div class="p">${S.crop==='All'?esc(CN(d.c))+' · ':''}${esc(d.p)}${ben(d.p)?` <em class="ben in">${esc(ben(d.p))}</em>`:''}</div>`:''}<div class="nums"><div><b class="${d.g>0?'pos':'neg'}">${f1(d.g)} ${u}</b><i>gain/ac</i></div><div><b>${money(d.g*p-d.cost)}</b><i>net/ac</i></div><div><b>$${d.cost.toFixed(2)}</b><i>cost/ac</i></div><div><b class="${r>=1?'pos':'neg'}">${roiTxt(r,d.g)}</b><i>ROI</i></div></div></article>`}
 function renderAll(){
- S.prod='All';document.getElementById('fProd').style.display='none';
+ document.getElementById('fProd').style.display='';
  chips('fReg',[['all','All regions'],['south','South'],['north','Midwest & North']],'reg');
- const per=CROPS.map(c=>[c[0],keptFor(c[0])]).filter(x=>x[1].length);
+ const per0=CROPS.map(c=>[c[0],keptFor(c[0])]).filter(x=>x[1].length);
+ const prods=[...new Set(per0.flatMap(x=>x[1]).map(d=>d.p))];
+ if(S.prod!=='All'&&!prods.includes(S.prod))S.prod='All';
+ const singles=prods.filter(x=>!x.includes('+')).sort(),progs=prods.filter(x=>x.includes('+')).sort();
+ chips('fProd',[['All','All'],...singles.map(x=>[x,x.replace(' 2.0','')])],'prod');
+ if(progs.length){const isP=progs.includes(S.prod);document.getElementById('fProd').insertAdjacentHTML('beforeend',`<select id="progSel" class="chip psel${isP?' on':''}" aria-label="Programs"><option value="">Programs (${progs.length}) ▾</option>${progs.map(x=>`<option value="${esc(x)}"${S.prod===x?' selected':''}>${esc(x.replace(/ 2\.0/g,''))}</option>`).join('')}</select>`);}
+ const per=per0.map(([c,r])=>[c,r.filter(d=>S.prod==='All'||d.p===S.prod)]).filter(x=>x[1].length);
  const rows=per.flatMap(x=>x[1]),st=statsX(rows);
  const rname={all:'',south:' · South',north:' · Midwest & North'}[S.reg]||'';
- document.getElementById('hero').innerHTML=st?`<h2>All BIOTROP products · All crops${rname}</h2><div class="stats"><div><b>${st.won} of ${st.n}</b><i>beat the check</i></div><div><b>${per.length} crops</b><i>${per.map(x=>CN(x[0])).join(', ')}</i></div><div><b>${money(st.inc)}/ac</b><i>extra income</i></div><div><b>$${st.c.toFixed(2)}</b><i>avg cost/ac</i></div><div class="roi${st.roi<1?' bad':''}"><b>${roiTxt(st.roi,1)}</b><i>ROI</i></div></div>${st.roi>=1?`<p class="honest">Every harvested field for these products, wins and losses. Not every field responds; on average they paid back ${roiTxt(st.roi,1)}.</p>`:''}`:'<h2>All crops</h2><p class="empty">No fields for this filter.</p>';
+ document.getElementById('hero').innerHTML=st?`<h2>${S.prod==='All'?'All BIOTROP products':esc(S.prod)} · All crops${rname}</h2>${S.prod!=='All'&&ben(S.prod)?`<p class="hben">${esc(ben(S.prod))}</p>`:''}<div class="stats"><div><b>${st.won} of ${st.n}</b><i>beat the check</i></div><div><b>${per.length} crop${per.length>1?'s':''}</b><i>${per.map(x=>CN(x[0])).join(', ')}</i></div><div><b>${money(st.inc)}/ac</b><i>extra income</i></div><div><b>$${st.c.toFixed(2)}</b><i>avg cost/ac</i></div><div class="roi${st.roi<1?' bad':''}"><b>${roiTxt(st.roi,1)}</b><i>ROI</i></div></div>${st.roi>=1?`<p class="honest">Every harvested field for ${S.prod==='All'?'these products':'this '+(S.prod.includes('+')?'program':'product')}, wins and losses. Not every field responds; on average ${S.prod==='All'?'they':'it'} paid back ${roiTxt(st.roi,1)}.</p>`:''}`:'<h2>All crops</h2><p class="empty">No fields for this filter.</p>';
  const rb=document.getElementById('rankBox');rb.hidden=false;
- rb.querySelector('h3').textContent='Every crop, by ROI';rb.querySelector('p').textContent='Tap your crop to see its products.';
+ rb.querySelector('h3').textContent=S.prod==='All'?'Every crop, by ROI':S.prod.replace(' 2.0','')+' by crop';rb.querySelector('p').textContent=S.prod==='All'?'Tap your crop to see its products.':'Tap your crop to see its fields.';
  const groups=per.map(([c,r])=>[c,statsX(r),r]).sort((a,b)=>b[1].roi-a[1].roi),mx=Math.max(1,...groups.map(g=>g[1].roi));
  document.getElementById('rank').innerHTML=groups.map(([c,s2,r])=>{const gg=r.reduce((a,d)=>a+d.g,0)/r.length;return `<div class="pr" data-c="${c}" role="button" tabindex="0"><div class="n">${esc(CN(c))}<small>${s2.won} of ${s2.n} beat the check · ${f1(gg)} ${UC(c)}/ac · ${money(s2.inc)}/ac</small></div><div class="track"><div class="fill${s2.roi<1?' bad':''}" style="width:${Math.max(2,Math.min(100,s2.roi/mx*100))}%"></div></div><div class="r${s2.roi<1?' bad':''}">${roiTxt(s2.roi,1)}</div></div>`}).join('');
  document.getElementById('sites').innerHTML=[...rows].sort((a,b)=>b.g*PR[b.c]/b.cost-a.g*PR[a.c]/a.cost).map(d=>card(d,true)).join('');
  document.getElementById('priceNow').textContent='Using corn $'+PR.Corn.toFixed(2)+', soybeans $'+PR.Soybean.toFixed(2)+', cotton $'+PR.Cotton.toFixed(2)+', wheat $'+PR.Wheat.toFixed(2)+'. Tap to use yours.';
  if(priceCrop!=='All')prices();
- document.getElementById('fieldsBox').open=false;
+ document.getElementById('fieldsBox').open=S.prod!=='All';
  document.getElementById('siteTitle').textContent=`See all ${rows.length} fields`;
  ls('state5',S);
 }
@@ -195,7 +201,7 @@ function prices(){priceCrop=S.crop;if(S.crop==='All'){document.getElementById('p
 document.querySelector('.bar').addEventListener('change',e=>{if(e.target.id!=='progSel')return;S.prod=e.target.value||'All';render();});
 document.querySelector('.bar').addEventListener('click',e=>{if(e.target.tagName==='SELECT')e.stopImmediatePropagation()},true);
 document.querySelector('.bar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k={fCrop:'crop',fProd:'prod',fReg:'reg'}[b.parentElement.id];S[k]=b.dataset.v;if(k==='crop')S.prod='All';render();});
-const pick=e=>{const r=e.target.closest('.pr');if(!r)return;if(r.dataset.c){S.crop=r.dataset.c;S.prod='All';}else S.prod=r.dataset.p;render();window.scrollTo({top:0,behavior:'smooth'})};
+const pick=e=>{const r=e.target.closest('.pr');if(!r)return;if(r.dataset.c){S.crop=r.dataset.c;}else S.prod=r.dataset.p;render();window.scrollTo({top:0,behavior:'smooth'})};
 document.getElementById('rank').addEventListener('click',pick);
 document.getElementById('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 document.getElementById('prices').addEventListener('input',e=>{const c=e.target.id.slice(2),v=parseFloat(e.target.value);if(v>0){PR[c]=v;ls('prices',PR);render()}});
