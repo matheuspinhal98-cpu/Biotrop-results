@@ -111,7 +111,7 @@ const TERR=['AL','TN','MS'],NEAR=['AL','TN','MS','AR','MO','GA','KY','FL','SC','
 const SRC={'CRO trial':'Field trial','University':'University plot','Grower strip':'Grower strip','Research station':'Research station'};
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('btr-'+k));localStorage.setItem('btr-'+k,JSON.stringify(v))}catch(e){return null}};
 const PR=Object.assign({},DEF,ls('prices')||{});
-const S=Object.assign({crop:'All',prod:'All',reg:'south'},ls('state5')||{});
+const S=Object.assign({crop:'All',prod:'All',reg:'south'});
 const BEN={'BIOASIS':['Drought & heat insurance','drought & heat'],'ABSORBIO':['Get more from your fertilizer','fertilizer uptake'],'BIOMARKS':['Micronutrient boost','micronutrients'],'FERTAVAIL':['Unlock your P & K','P & K'],'TROPSHOT 2.0':['Seedling disease protection','seedling disease'],'NUTRAVAIL':['Soil health','soil health'],'MAGNOTROP':['Nematode fields','nematodes'],'RHIZOTROP':['Better nodulation','nodulation']};
 const HOW={BIOASIS:'In-furrow · 2 fl oz/ac at planting',ABSORBIO:'In-furrow · 4 fl oz/ac at planting',FERTAVAIL:'In-furrow · 4 fl oz/ac at planting',BIOMARKS:'Foliar · 4.5 fl oz/ac at V2–V4','TROPSHOT 2.0':'Planter box or in-furrow · 2 oz/ac',NUTRAVAIL:'In-furrow · 2.74 fl oz/ac at planting',MAGNOTROP:'Broadcast · 14 fl oz/ac',RHIZOTROP:'In-furrow · 4 fl oz/ac at planting'};
 const HOWC={Cotton:{BIOMARKS:'Foliar · 4.5 fl oz/ac · 3 sprays'},Peanut:{RHIZOTROP:'In-furrow · 6 fl oz/ac at planting',BIOMARKS:'Foliar · 4.5 fl oz/ac'},Wheat:{BIOASIS:'On the seed · 2 fl oz/cwt',ABSORBIO:'On the seed · 2.6 fl oz/cwt',FERTAVAIL:'On the seed · 2.6 fl oz/cwt',BIOMARKS:'On the seed · 1.7 fl oz/cwt','TROPSHOT 2.0':'On the seed · 3 oz/cwt'}};
@@ -153,7 +153,7 @@ function renderAll(){
  if(priceCrop!=='All')prices();
  document.getElementById('fieldsBox').open=S.prod!=='All';
  document.getElementById('siteTitle').textContent=`See all ${rows.length} fields`;
- ls('state5',S);
+ 
 }
 function render(){
  chips('fCrop',[['All','All crops'],...CROPS.map(c=>[c[0],c[1]])],'crop');
@@ -194,7 +194,7 @@ function render(){
  if(priceCrop!==S.crop)prices();
  document.getElementById('fieldsBox').open=S.prod!=='All';
  document.getElementById('siteTitle').textContent=`See all ${rows.length} field${rows.length===1?'':'s'}`;
- ls('state5',S);
+ 
 }
 let priceCrop=null;
 function prices(){priceCrop=S.crop;if(S.crop==='All'){document.getElementById('prices').innerHTML=CROPS.map(([c,l])=>`<div><label for="p-${c}">${l} ($/${c==='Cotton'?'lb lint':c==='Peanut'?'lb':'bu'})</label><input id="p-${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${PR[c]}"></div>`).join('')+`<div><label>&nbsp;</label><button class="chip" id="reset" type="button">Back to default prices</button></div>`;return;}const c=S.crop,l=CROPS.find(x=>x[0]===c)[1],u=c==='Cotton'?'lb lint':c==='Peanut'?'lb':'bu';document.getElementById('prices').innerHTML=`<div><label for="p-${c}">${l} price ($/${u})</label><input id="p-${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${PR[c]}"></div><div><label>&nbsp;</label><button class="chip" id="reset" type="button">Back to $${DEF[c].toFixed(2)}</button></div>`;}
