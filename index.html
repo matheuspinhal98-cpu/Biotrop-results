@@ -102,7 +102,7 @@ const TERR=['AL','TN','MS'],NEAR=['AL','TN','MS','AR','MO','GA','KY','FL','SC','
 const SRC={'CRO trial':'Field trial','University':'University plot','Grower strip':'Grower strip','Research station':'Research station'};
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('btr-'+k));localStorage.setItem('btr-'+k,JSON.stringify(v))}catch(e){return null}};
 const PR=Object.assign({},DEF,ls('prices')||{});
-const S=Object.assign({crop:'Corn',prod:'All',reg:'all'},ls('state3')||{});
+const S=Object.assign({crop:'Corn',prod:'All',reg:'south'},ls('state4')||{});
 const BEN={'BIOASIS':['Drought & heat insurance','drought & heat'],'ABSORBIO':['Get more from your fertilizer','fertilizer uptake'],'BIOMARKS':['Micronutrient boost','micronutrients'],'FERTAVAIL':['Unlock your P & K','P & K'],'TROPSHOT 2.0':['Seedling disease protection','seedling disease'],'NUTRAVAIL':['Soil health','soil health'],'MAGNOTROP':['Nematode fields','nematodes'],'RHIZOTROP':['Better nodulation','nodulation']};
 const ben=x=>{const ps=x.split(' + ');if(ps.length===1)return BEN[x]?BEN[x][0]:'';const t=ps.map(q=>BEN[q]?BEN[q][1]:'').filter(Boolean).join(' + ');return t?t[0].toUpperCase()+t.slice(1):''};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -150,7 +150,7 @@ function render(){
  if(priceCrop!==S.crop)prices();
  document.getElementById('fieldsBox').open=S.prod!=='All';
  document.getElementById('siteTitle').textContent=`See all ${rows.length} field${rows.length===1?'':'s'}`;
- ls('state3',S);
+ ls('state4',S);
 }
 let priceCrop=null;
 function prices(){priceCrop=S.crop;const c=S.crop,l=CROPS.find(x=>x[0]===c)[1],u=c==='Cotton'?'lb lint':c==='Peanut'?'lb':'bu';document.getElementById('prices').innerHTML=`<div><label for="p-${c}">${l} price ($/${u})</label><input id="p-${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${PR[c]}"></div><div><label>&nbsp;</label><button class="chip" id="reset" type="button">Back to $${DEF[c].toFixed(2)}</button></div>`;}
