@@ -111,7 +111,7 @@ const TERR=['AL','TN','MS'],NEAR=['AL','TN','MS','AR','MO','GA','KY','FL','SC','
 const SRC={'CRO trial':'Field trial','University':'University plot','Grower strip':'Grower strip','Research station':'Research station'};
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('btr-'+k));localStorage.setItem('btr-'+k,JSON.stringify(v))}catch(e){return null}};
 const PR=Object.assign({},DEF,ls('prices')||{});
-const S=Object.assign({crop:'All',prod:'All',reg:'south'});
+const S=Object.assign({crop:'All',prod:'All',reg:'all'});
 const BEN={'BIOASIS':['Drought & heat insurance','drought & heat'],'ABSORBIO':['Get more from your fertilizer','fertilizer uptake'],'BIOMARKS':['Micronutrient boost','micronutrients'],'FERTAVAIL':['Unlock your P & K','P & K'],'TROPSHOT 2.0':['Seedling disease protection','seedling disease'],'NUTRAVAIL':['Soil health','soil health'],'MAGNOTROP':['Nematode fields','nematodes'],'RHIZOTROP':['Better nodulation','nodulation']};
 const HOW={BIOASIS:'In-furrow · 2 fl oz/ac at planting',ABSORBIO:'In-furrow · 4 fl oz/ac at planting',FERTAVAIL:'In-furrow · 4 fl oz/ac at planting',BIOMARKS:'Foliar · 4.5 fl oz/ac at V2–V4','TROPSHOT 2.0':'Planter box or in-furrow · 2 oz/ac',NUTRAVAIL:'In-furrow · 2.74 fl oz/ac at planting',MAGNOTROP:'Broadcast · 14 fl oz/ac',RHIZOTROP:'In-furrow · 4 fl oz/ac at planting'};
 const HOWC={Cotton:{BIOMARKS:'Foliar · 4.5 fl oz/ac · 3 sprays'},Peanut:{RHIZOTROP:'In-furrow · 6 fl oz/ac at planting',BIOMARKS:'Foliar · 4.5 fl oz/ac'},Wheat:{BIOASIS:'On the seed · 2 fl oz/cwt',ABSORBIO:'On the seed · 2.6 fl oz/cwt',FERTAVAIL:'On the seed · 2.6 fl oz/cwt',BIOMARKS:'On the seed · 1.7 fl oz/cwt','TROPSHOT 2.0':'On the seed · 3 oz/cwt'}};
