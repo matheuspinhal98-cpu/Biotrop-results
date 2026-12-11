@@ -111,14 +111,16 @@ const TERR=['AL','TN','MS'],NEAR=['AL','TN','MS','AR','MO','GA','KY','FL','SC','
 const SRC={'CRO trial':'Field trial','University':'University plot','Grower strip':'Grower strip','Research station':'Research station'};
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('btr-'+k));localStorage.setItem('btr-'+k,JSON.stringify(v))}catch(e){return null}};
 const PR=Object.assign({},DEF,ls('prices')||{});
-const S=Object.assign({crop:'Corn',prod:'All',reg:'south'},ls('state4')||{});
+const S=Object.assign({crop:'All',prod:'All',reg:'south'},ls('state5')||{});
 const BEN={'BIOASIS':['Drought & heat insurance','drought & heat'],'ABSORBIO':['Get more from your fertilizer','fertilizer uptake'],'BIOMARKS':['Micronutrient boost','micronutrients'],'FERTAVAIL':['Unlock your P & K','P & K'],'TROPSHOT 2.0':['Seedling disease protection','seedling disease'],'NUTRAVAIL':['Soil health','soil health'],'MAGNOTROP':['Nematode fields','nematodes'],'RHIZOTROP':['Better nodulation','nodulation']};
 const HOW={BIOASIS:'In-furrow · 2 fl oz/ac at planting',ABSORBIO:'In-furrow · 4 fl oz/ac at planting',FERTAVAIL:'In-furrow · 4 fl oz/ac at planting',BIOMARKS:'Foliar · 4.5 fl oz/ac at V2–V4','TROPSHOT 2.0':'Planter box or in-furrow · 2 oz/ac',NUTRAVAIL:'In-furrow · 2.74 fl oz/ac at planting',MAGNOTROP:'Broadcast · 14 fl oz/ac',RHIZOTROP:'In-furrow · 4 fl oz/ac at planting'};
 const HOWC={Cotton:{BIOMARKS:'Foliar · 4.5 fl oz/ac · 3 sprays'},Peanut:{RHIZOTROP:'In-furrow · 6 fl oz/ac at planting',BIOMARKS:'Foliar · 4.5 fl oz/ac'},Wheat:{BIOASIS:'On the seed · 2 fl oz/cwt',ABSORBIO:'On the seed · 2.6 fl oz/cwt',FERTAVAIL:'On the seed · 2.6 fl oz/cwt',BIOMARKS:'On the seed · 1.7 fl oz/cwt','TROPSHOT 2.0':'On the seed · 3 oz/cwt'}};
 const how=x=>x.includes(' + ')?'':((HOWC[S.crop]||{})[x]||HOW[x]||'');
 const ben=x=>{const ps=x.split(' + ');if(ps.length===1)return BEN[x]?BEN[x][0]:'';const t=ps.map(q=>BEN[q]?BEN[q][1]:'').filter(Boolean).join(' + ');return t?t[0].toUpperCase()+t.slice(1):''};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const unit=()=>CROPS.find(c=>c[0]===S.crop)[2];
+const unit=()=>(CROPS.find(c=>c[0]===S.crop)||['','','bu'])[2];
+const UC=c=>c==='Cotton'?'lb':c==='Peanut'?'lb':'bu';
+const CN=c=>CROPS.find(x=>x[0]===c)[1];
 const f1=x=>(x>=0?'+':'−')+(Math.abs(x)<100?Math.abs(x).toFixed(1):Math.round(Math.abs(x)).toLocaleString());
 const money=x=>(x>=0?'+$':'−$')+Math.round(Math.abs(x)).toLocaleString();
 const roiTxt=(r,g)=>g<0?'loss':(r<1?Math.floor(r*10)/10:r).toFixed(1)+':1';
@@ -126,9 +128,33 @@ const SOUTH=['AL','TN','MS','AR','LA','KY','MO','GA','FL','SC','NC','VA','TX','O
 const whereOK=d=>S.reg==='all'||(S.reg==='south'?SOUTH.includes(d.s):!SOUTH.includes(d.s));
 function stats(rows){const p=PR[S.crop],n=rows.length;if(!n)return null;const g=rows.reduce((a,d)=>a+d.g,0)/n,c=rows.reduce((a,d)=>a+d.cost,0)/n;return{n,won:rows.filter(d=>d.g>0).length,g,inc:g*p,c,roi:g*p/c}}
 function chips(id,items,key){const el=document.getElementById(id);el.innerHTML='<span class="lbl">'+el.querySelector('.lbl').textContent+'</span>'+items.map(([v,l])=>`<button class="chip${S[key]===v?' on':''}" data-v="${esc(v)}" aria-pressed="${S[key]===v}">${esc(l)}</button>`).join('');}
+function keptFor(c){const all=D.filter(d=>d.c===c&&whereOK(d));const ps=[...new Set(all.map(d=>d.p))];const bad=ps.filter(x=>{const r=all.filter(d=>d.p===x),g=r.reduce((a,d)=>a+d.g,0),k=r.reduce((a,d)=>a+d.cost,0);return g*PR[c]/k<1});return all.filter(d=>!bad.includes(d.p));}
+function statsX(rows){const n=rows.length;if(!n)return null;const inc=rows.reduce((a,d)=>a+d.g*PR[d.c],0)/n,c=rows.reduce((a,d)=>a+d.cost,0)/n;return{n,won:rows.filter(d=>d.g>0).length,inc,c,roi:inc/c,g:inc}}
+function card(d,showP){const p=PR[d.c],u=UC(d.c),r=d.g*p/d.cost;return `<article class="site${d.g<=0?' loss':''}${TERR.includes(d.s)?' terr':''}"><div class="w">${esc(d.t)}, ${esc(d.s)} <span>${d.k?esc(d.k)+' Co.':''}</span></div><div class="m">${esc(SRC[d.src]||d.src)} · ${d.y}${d.v?' · '+esc(d.v):''}</div>${showP?`<div class="p">${S.crop==='All'?esc(CN(d.c))+' · ':''}${esc(d.p)}${ben(d.p)?` <em class="ben in">${esc(ben(d.p))}</em>`:''}</div>`:''}<div class="nums"><div><b class="${d.g>0?'pos':'neg'}">${f1(d.g)} ${u}</b><i>gain/ac</i></div><div><b>${money(d.g*p-d.cost)}</b><i>net/ac</i></div><div><b>$${d.cost.toFixed(2)}</b><i>cost/ac</i></div><div><b class="${r>=1?'pos':'neg'}">${roiTxt(r,d.g)}</b><i>ROI</i></div></div></article>`}
+function renderAll(){
+ S.prod='All';document.getElementById('fProd').style.display='none';
+ chips('fReg',[['all','All regions'],['south','South'],['north','Midwest & North']],'reg');
+ const per=CROPS.map(c=>[c[0],keptFor(c[0])]).filter(x=>x[1].length);
+ const rows=per.flatMap(x=>x[1]),st=statsX(rows);
+ const rname={all:'',south:' · South',north:' · Midwest & North'}[S.reg]||'';
+ document.getElementById('hero').innerHTML=st?`<h2>All BIOTROP products · All crops${rname}</h2><div class="stats"><div><b>${st.won} of ${st.n}</b><i>beat the check</i></div><div><b>${per.length} crops</b><i>${per.map(x=>CN(x[0])).join(', ')}</i></div><div><b>${money(st.inc)}/ac</b><i>extra income</i></div><div><b>$${st.c.toFixed(2)}</b><i>avg cost/ac</i></div><div class="roi${st.roi<1?' bad':''}"><b>${roiTxt(st.roi,1)}</b><i>ROI</i></div></div>${st.roi>=1?`<p class="honest">Every harvested field for these products, wins and losses. Not every field responds; on average they paid back ${roiTxt(st.roi,1)}.</p>`:''}`:'<h2>All crops</h2><p class="empty">No fields for this filter.</p>';
+ const rb=document.getElementById('rankBox');rb.hidden=false;
+ rb.querySelector('h3').textContent='Every crop, by ROI';rb.querySelector('p').textContent='Tap your crop to see its products.';
+ const groups=per.map(([c,r])=>[c,statsX(r),r]).sort((a,b)=>b[1].roi-a[1].roi),mx=Math.max(1,...groups.map(g=>g[1].roi));
+ document.getElementById('rank').innerHTML=groups.map(([c,s2,r])=>{const gg=r.reduce((a,d)=>a+d.g,0)/r.length;return `<div class="pr" data-c="${c}" role="button" tabindex="0"><div class="n">${esc(CN(c))}<small>${s2.won} of ${s2.n} beat the check · ${f1(gg)} ${UC(c)}/ac · ${money(s2.inc)}/ac</small></div><div class="track"><div class="fill${s2.roi<1?' bad':''}" style="width:${Math.max(2,Math.min(100,s2.roi/mx*100))}%"></div></div><div class="r${s2.roi<1?' bad':''}">${roiTxt(s2.roi,1)}</div></div>`}).join('');
+ document.getElementById('sites').innerHTML=[...rows].sort((a,b)=>b.g*PR[b.c]/b.cost-a.g*PR[a.c]/a.cost).map(d=>card(d,true)).join('');
+ document.getElementById('priceNow').textContent='Using corn $'+PR.Corn.toFixed(2)+', soybeans $'+PR.Soybean.toFixed(2)+', cotton $'+PR.Cotton.toFixed(2)+', wheat $'+PR.Wheat.toFixed(2)+'. Tap to use yours.';
+ if(priceCrop!=='All')prices();
+ document.getElementById('fieldsBox').open=false;
+ document.getElementById('siteTitle').textContent=`See all ${rows.length} fields`;
+ ls('state5',S);
+}
 function render(){
+ chips('fCrop',[['All','All crops'],...CROPS.map(c=>[c[0],c[1]])],'crop');
+ if(S.crop==='All')return renderAll();
+ document.getElementById('fProd').style.display='';
+ const rb0=document.getElementById('rankBox');rb0.querySelector('h3').textContent='Every product and program, by ROI';rb0.querySelector('p').textContent='Tap one to see its fields.';
  const p=PR[S.crop],u=unit();
- chips('fCrop',CROPS.map(c=>[c[0],c[1]]),'crop');
  let inCrop=D.filter(d=>d.c===S.crop);
  const allP=[...new Set(D.filter(d=>d.c===S.crop).map(d=>d.p))];
  const hide=true?allP.filter(x=>{const st=stats(D.filter(d=>d.c===S.crop&&d.p===x&&whereOK(d)));return st&&st.roi<1}):[];
@@ -156,24 +182,24 @@ function render(){
  // sites
  const near=d=>TERR.includes(d.s)?0:NEAR.includes(d.s)?1:2;
  const sorted=[...rows].sort((a,b)=>b.g/b.cost-a.g/a.cost);
- document.getElementById('sites').innerHTML=sorted.map(d=>{const r=d.g*p/d.cost;return `<article class="site${d.g<=0?' loss':''}${TERR.includes(d.s)?' terr':''}"><div class="w">${esc(d.t)}, ${esc(d.s)} <span>${d.k?esc(d.k)+' Co.':''}</span></div><div class="m">${esc(SRC[d.src]||d.src)} · ${d.y}${d.v?' · '+esc(d.v):''}</div>${S.prod==='All'?`<div class="p">${esc(d.p)}${ben(d.p)?` <em class="ben in">${esc(ben(d.p))}</em>`:''}</div>`:''}<div class="nums"><div><b class="${d.g>0?'pos':'neg'}">${f1(d.g)} ${u}</b><i>gain/ac</i></div><div><b>${money(d.g*p-d.cost)}</b><i>net/ac</i></div><div><b>$${d.cost.toFixed(2)}</b><i>cost/ac</i></div><div><b class="${r>=1?'pos':'neg'}">${roiTxt(r,d.g)}</b><i>ROI</i></div></div></article>`}).join('');
+ document.getElementById('sites').innerHTML=sorted.map(d=>card(d,S.prod==='All')).join('');
  const cu=S.crop==='Cotton'?'lb lint':S.crop==='Peanut'?'lb':'bu';
  document.getElementById('priceNow').textContent=`Now using ${cname.toLowerCase()} at $${PR[S.crop].toFixed(2)}/${cu}. Tap to use yours.`;
  if(priceCrop!==S.crop)prices();
  document.getElementById('fieldsBox').open=S.prod!=='All';
  document.getElementById('siteTitle').textContent=`See all ${rows.length} field${rows.length===1?'':'s'}`;
- ls('state4',S);
+ ls('state5',S);
 }
 let priceCrop=null;
-function prices(){priceCrop=S.crop;const c=S.crop,l=CROPS.find(x=>x[0]===c)[1],u=c==='Cotton'?'lb lint':c==='Peanut'?'lb':'bu';document.getElementById('prices').innerHTML=`<div><label for="p-${c}">${l} price ($/${u})</label><input id="p-${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${PR[c]}"></div><div><label>&nbsp;</label><button class="chip" id="reset" type="button">Back to $${DEF[c].toFixed(2)}</button></div>`;}
+function prices(){priceCrop=S.crop;if(S.crop==='All'){document.getElementById('prices').innerHTML=CROPS.map(([c,l])=>`<div><label for="p-${c}">${l} ($/${c==='Cotton'?'lb lint':c==='Peanut'?'lb':'bu'})</label><input id="p-${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${PR[c]}"></div>`).join('')+`<div><label>&nbsp;</label><button class="chip" id="reset" type="button">Back to default prices</button></div>`;return;}const c=S.crop,l=CROPS.find(x=>x[0]===c)[1],u=c==='Cotton'?'lb lint':c==='Peanut'?'lb':'bu';document.getElementById('prices').innerHTML=`<div><label for="p-${c}">${l} price ($/${u})</label><input id="p-${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${PR[c]}"></div><div><label>&nbsp;</label><button class="chip" id="reset" type="button">Back to $${DEF[c].toFixed(2)}</button></div>`;}
 document.querySelector('.bar').addEventListener('change',e=>{if(e.target.id!=='progSel')return;S.prod=e.target.value||'All';render();});
 document.querySelector('.bar').addEventListener('click',e=>{if(e.target.tagName==='SELECT')e.stopImmediatePropagation()},true);
 document.querySelector('.bar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k={fCrop:'crop',fProd:'prod',fReg:'reg'}[b.parentElement.id];S[k]=b.dataset.v;if(k==='crop')S.prod='All';render();});
-const pick=e=>{const r=e.target.closest('.pr');if(!r)return;S.prod=r.dataset.p;render();window.scrollTo({top:0,behavior:'smooth'})};
+const pick=e=>{const r=e.target.closest('.pr');if(!r)return;if(r.dataset.c){S.crop=r.dataset.c;S.prod='All';}else S.prod=r.dataset.p;render();window.scrollTo({top:0,behavior:'smooth'})};
 document.getElementById('rank').addEventListener('click',pick);
 document.getElementById('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 document.getElementById('prices').addEventListener('input',e=>{const c=e.target.id.slice(2),v=parseFloat(e.target.value);if(v>0){PR[c]=v;ls('prices',PR);render()}});
-document.getElementById('prices').addEventListener('click',e=>{if(e.target.id!=='reset')return;PR[S.crop]=DEF[S.crop];ls('prices',PR);prices();render()});
+document.getElementById('prices').addEventListener('click',e=>{if(e.target.id!=='reset')return;if(S.crop==='All')Object.assign(PR,DEF);else PR[S.crop]=DEF[S.crop];ls('prices',PR);prices();render()});
 render();
 }
 </script></body></html>
